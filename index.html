@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pavan Gaming - Snake</title>
+
+<style>
+body{
+margin:0;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:flex-start;
+font-family:Arial, Helvetica, sans-serif;
+background:linear-gradient(#0b2d13,#041d0a);
+color:#fff;
+min-height:100vh;
+overflow:hidden;
+}
+
+h1{
+margin-top:10px;
+color:#00ff88;
+text-shadow:0 0 12px #00ff88;
+font-size:22px;
+}
+
+/* responsive canvas */
+canvas{
+width:90vw;
+max-width:420px;
+height:90vw;
+max-height:420px;
+background: radial-gradient(circle,#163d1d,#021606);
+border:4px solid #00ff88;
+box-shadow:0 0 20px rgba(0,255,136,.5);
+}
+
+#score{
+margin:8px;
+font-size:20px;
+color:#00ff88;
+}
+
+/* buttons */
+.controls{
+text-align:center;
+margin:8px;
+}
+
+button{
+padding:8px 14px;
+margin:4px;
+border:none;
+border-radius:6px;
+font-weight:bold;
+}
+
+.start{background:#00c853;color:#fff;}
+.pause{background:#ffbb00;}
+.slow{background:#2196f3;color:#fff;}
+.medium{background:#ff9800;color:#fff;}
+.fast{background:#f44336;color:#fff;}
+
+/* TOUCH PAD */
+.touch{
+margin-top:10px;
+display:grid;
+grid-template-columns:60px 60px 60px;
+grid-template-rows:60px 60px 60px;
+gap:6px;
+justify-content:center;
+}
+
+.touch button{
+background:#222;
+color:#fff;
+font-size:20px;
+border-radius:8px;
+}
+
+.up{grid-column:2;}
+.left{grid-row:2;}
+.right{grid-column:3;grid-row:2;}
+.down{grid-column:2;grid-row:3;}
+</style>
+</head>
+
+<body>
+
+<h1>🎮 PAVAN GAMING</h1>
+<div id="score">Score: 0</div>
+
+<canvas id="game" width="420" height="420"></canvas>
+
+<div class="controls">
+<button class="start" onclick="startGame()">Start</button>
+<button class="pause" onclick="pauseGame()">Pause</button>
+<br>
+<button class="slow" onclick="setSpeed(200)">Slow</button>
+<button class="medium" onclick="setSpeed(120)">Medium</button>
+<button class="fast" onclick="setSpeed(70)">Fast</button>
+</div>
+
+<!-- Mobile Touch Controls -->
+<div class="touch">
+<button class="up" onclick="setDir('UP')">⬆</button>
+<button class="left" onclick="setDir('LEFT')">⬅</button>
+<button class="right" onclick="setDir('RIGHT')">➡</button>
+<button class="down" onclick="setDir('DOWN')">⬇</button>
+</div>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+const box=21;
+let snake,food,direction,game,speed=120,running=false,score=0;
+
+function startGame(){
+snake=[{x:10*box,y:10*box}];
+food={x:Math.floor(Math.random()*19+1)*box,
+y:Math.floor(Math.random()*19+1)*box};
+direction="RIGHT";
+score=0;
+running=true;
+document.getElementById("score").innerText="Score: 0";
+clearInterval(game);
+game=setInterval(draw,speed);
+}
+
+function pauseGame(){
+if(running){clearInterval(game);running=false;}
+else{game=setInterval(draw,speed);running=true;}
+}
+
+function setSpeed(s){
+speed=s;
+if(running){clearInterval(game);game=setInterval(draw,speed);}
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key=="ArrowLeft" && direction!="RIGHT") direction="LEFT";
+if(e.key=="ArrowUp" && direction!="DOWN") direction="UP";
+if(e.key=="ArrowRight" && direction!="LEFT") direction="RIGHT";
+if(e.key=="ArrowDown" && direction!="UP") direction="DOWN";
+});
+
+/* mobile buttons */
+function setDir(dir){
+if(dir=="LEFT" && direction!="RIGHT") direction="LEFT";
+if(dir=="UP" && direction!="DOWN") direction="UP";
+if(dir=="RIGHT" && direction!="LEFT") direction="RIGHT";
+if(dir=="DOWN" && direction!="UP") direction="DOWN";
+}
+
+function collision(head,array){
+for(let i=0;i<array.length;i++){
+if(head.x==array[i].x && head.y==array[i].y) return true;
+}
+return false;
+}
+
+function draw(){
+
+ctx.fillStyle="#021606";
+ctx.fillRect(0,0,420,420);
+
+/* food */
+ctx.fillStyle="red";
+ctx.beginPath();
+ctx.arc(food.x+10,food.y+10,8,0,Math.PI*2);
+ctx.fill();
+
+/* snake */
+for(let i=0;i<snake.length;i++){
+ctx.fillStyle=(i==0)?"#00ff88":"#0aa84f";
+ctx.fillRect(snake[i].x,snake[i].y,box,box);
+
+/* eyes */
+if(i==0){
+ctx.fillStyle="#000";
+ctx.beginPath();
+ctx.arc(snake[i].x+6,snake[i].y+7,2,0,Math.PI*2);
+ctx.arc(snake[i].x+14,snake[i].y+7,2,0,Math.PI*2);
+ctx.fill();
+}
+}
+
+let x=snake[0].x;
+let y=snake[0].y;
+
+if(direction=="LEFT") x-=box;
+if(direction=="UP") y-=box;
+if(direction=="RIGHT") x+=box;
+if(direction=="DOWN") y+=box;
+
+if(x==food.x && y==food.y){
+score++;
+document.getElementById("score").innerText="Score: "+score;
+food={x:Math.floor(Math.random()*19+1)*box,
+y:Math.floor(Math.random()*19+1)*box};
+}else{
+snake.pop();
+}
+
+let head={x:x,y:y};
+
+if(x<0||y<0||x>=420||y>=420||collision(head,snake)){
+clearInterval(game);
+alert("Game Over! Score: "+score);
+running=false;
+return;
+}
+
+snake.unshift(head);
+}
+</script>
+
+</body>
+</html>
